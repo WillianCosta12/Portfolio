@@ -51,11 +51,11 @@ const pt = {
     experience_title: 'Trajetória',
     experience: [
       { period: 'abr 2026 – set 2026', role: 'Desenvolvedor de Software', company: 'Empresa de serviços profissionais' },
-      { period: 'out 2025 – mar 2026', role: 'Assistente de TI', company: 'Escritório de serviços profissionais' },
+      { period: 'set 2025 – mar 2026', role: 'Assistente de TI', company: 'Escritório de serviços profissionais' },
       { period: 'jan 2025 – set 2025', role: 'Estagiário de TI', company: 'Escritório de serviços profissionais' },
     ],
     languages_title: 'Idiomas',
-    languages: 'Português nativo, inglês intermediário (B1)',
+    languages: 'Português nativo, inglês (leitura técnica avançada)',
     cv: 'Baixar CV',
   },
   contact: {
@@ -152,7 +152,7 @@ const pt = {
         after:
           'A auditoria virou peça de outras automações: a auditoria diária de cada equipe e um dossiê que reúne tudo o que foi conversado até a venda e encaminha para o pós-venda. Quando saí da empresa, ela continuou funcionando.',
         tools: 'Make, depois migrado por mim para n8n · Gemini · API do sistema de chat (WhatsApp, API oficial da Meta) · CRM da empresa',
-        period: 'out 2025 – mar 2026',
+        period: 'set 2025 – mar 2026',
         role: 'Construí sozinho, do início ao fim. Meu superior validava.',
       },
       {
@@ -383,11 +383,11 @@ const en: Copy = {
     experience_title: 'Experience',
     experience: [
       { period: 'Apr 2026 – Sep 2026', role: 'Software Developer', company: 'Professional services company' },
-      { period: 'Oct 2025 – Mar 2026', role: 'IT Assistant', company: 'Professional services firm' },
+      { period: 'Sep 2025 – Mar 2026', role: 'IT Assistant', company: 'Professional services firm' },
       { period: 'Jan 2025 – Sep 2025', role: 'IT Intern', company: 'Professional services firm' },
     ],
     languages_title: 'Languages',
-    languages: 'Portuguese (native), English (intermediate, B1)',
+    languages: 'Portuguese (native), English (advanced technical reading)',
     cv: 'Download the CV',
   },
   contact: {
@@ -481,7 +481,7 @@ const en: Copy = {
         after:
           'The audit became part of other automations: the daily audit of each team and a file with everything discussed until the sale, sent to the after-sales team. When I left the company, it kept running.',
         tools: 'Make, later moved by me to n8n · Gemini · chat system API (WhatsApp, official Meta API) · company CRM',
-        period: 'Oct 2025 – Mar 2026',
+        period: 'Sep 2025 – Mar 2026',
         role: 'I built it alone, from start to finish. My manager approved it.',
       },
       {

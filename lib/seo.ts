@@ -24,7 +24,7 @@ const BING_VERIFICATION = process.env.BING_SITE_VERIFICATION || ''
  * When the page's text last changed (sitemap and dateModified). Update it with the copy.
  * A full ISO 8601 date-time with the offset (Natal, UTC−3): Google rejects a bare date in ProfilePage.
  */
-export const CONTENT_UPDATED = '2026-11-18T12:00:00-03:00'
+export const CONTENT_UPDATED = '2026-11-23T12:00:00-03:00'
 /** When the case studies went up. */
 const CASES_PUBLISHED = '2026-11-18T12:00:00-03:00'
 

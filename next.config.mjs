@@ -1,5 +1,5 @@
-// Segurança: o que a página pode carregar e de onde. Ela só usa o próprio site, a API do EmailJS (formulário)
-// e o Vercel Analytics (servido no mesmo endereço, em /_vercel/insights). 'unsafe-inline' em scripts é o preço
+// Segurança: o que a página pode carregar e de onde. Ela só usa o próprio site (o formulário envia para
+// /api/contact, que fala com o Resend no servidor) e o Vercel Analytics (no mesmo endereço, em /_vercel/insights). 'unsafe-inline' em scripts é o preço
 // das páginas estáticas: o Next e a linha de entrada do <head> são scripts inline, e um nonce exigiria
 // renderizar cada visita no servidor. Em desenvolvimento a CSP fica de fora (o modo dev do React usa eval).
 const isProd = process.env.NODE_ENV === 'production'
@@ -10,7 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self' https://api.emailjs.com",
+  "connect-src 'self'",
   "frame-src 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",

@@ -1,26 +1,21 @@
 'use client'
 
-// Formulário de contato do site. Envia de verdade pelo EmailJS; "enviado" só depois do envio.
+// Formulário de contato do site. Envia de verdade, pela rota do servidor (app/api/contact, Resend);
+// "enviado" só depois do envio. As regras dos campos ficam em lib/contact.ts, iguais às do servidor.
 // O idioma não troca aqui: cada idioma é uma página (/ e /en), ver lang-provider.tsx.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CONTACT } from '@/lib/content'
+import { CONTACT_ENDPOINT, EMAIL_RE, FIELD_MAX, TRAP_FIELD, type ContactPayload, type ContactResult, type Field } from '@/lib/contact'
 import { track } from './track'
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
-export type Field = 'name' | 'email' | 'message'
+export type { Field }
 export type FormStatus = 'idle' | 'sending' | 'sent' | 'failed' | 'unavailable'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-// the longest each field may be: enough for any real message, too short to be abused as a relay
-export const FIELD_MAX: Record<Field, number> = { name: 120, email: 254, message: 4000 }
-/** The name of the field people never see: only a bot fills it in (see the form in chapters.tsx). */
-export const TRAP_FIELD = 'website'
-
 export function useContactForm() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [values, setValues] = useState<Record<Field, string>>({ name: '', email: '', message: '' })
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [status, setStatus] = useState<FormStatus>('idle')
@@ -63,41 +58,33 @@ export function useContactForm() {
       setStatus('failed')
       return
     }
-    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID
-    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID
-    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY
-    // no form service configured here: say so plainly, never pretend it was sent
-    if (!serviceId || !templateId || !publicKey) {
-      setStatus('unavailable')
-      return
-    }
     setStatus('sending')
     const slow = window.setTimeout(() => setShowSending(true), 300)
-    // the subject goes at the top of the message, so it reaches the inbox whatever the email template shows
+    // the subject (a project or a role) goes into the email's subject line, on the server
     const topics = t('site.topics', { returnObjects: true }) as string[]
-    const subject = topic !== null ? topics[topic] : ''
-    const message = subject ? `${t('site.topic_prefix')}: ${subject}\n\n${values.message.trim()}` : values.message.trim()
+    const payload: ContactPayload & { lang: string } = {
+      name: values.name.trim(),
+      email: values.email.trim(),
+      message: values.message.trim(),
+      topic: topic !== null ? topics[topic] : '',
+      lang: i18n.language,
+    }
     try {
-      const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      const res = await fetch(CONTACT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          service_id: serviceId,
-          template_id: templateId,
-          user_id: publicKey,
-          template_params: {
-            from_name: values.name.trim(),
-            from_email: values.email.trim(),
-            message,
-            topic: subject,
-            to_email: CONTACT.email,
-          },
-        }),
+        body: JSON.stringify(payload),
       })
-      if (!res.ok) throw new Error(`EmailJS ${res.status}`)
-      setStatus('sent')
-      track('contact_sent', { topic: topic === null ? 'none' : topic === 0 ? 'project' : 'role' })
-      setValues({ name: '', email: '', message: '' })
+      const result = (await res.json().catch(() => ({ ok: false, error: 'failed' }))) as ContactResult
+      if (result.ok) {
+        setStatus('sent')
+        track('contact_sent', { topic: topic === null ? 'none' : topic === 0 ? 'project' : 'role' })
+        setValues({ name: '', email: '', message: '' })
+      } else {
+        // no mail service set up on this server: said plainly, never a fake success
+        setStatus(result.error === 'unavailable' ? 'unavailable' : 'failed') // everything typed stays in the fields
+        if (result.error !== 'unavailable') console.error('contato: envio falhou', res.status, result.error)
+      }
     } catch (err) {
       console.error('contato: envio falhou', err)
       setStatus('failed') // everything typed stays in the fields

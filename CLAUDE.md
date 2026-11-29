@@ -41,7 +41,7 @@ A página conta uma história com o scroll: papéis espalhados (o trabalho manua
 | SEO/GEO | `lib/seo.ts` (metadados, JSON-LD em `@graph`), `app/robots.ts`, `app/sitemap.ts`, `app/manifest.ts`, `app/llms.txt/route.ts`, imagem OG por idioma |
 | Fontes | `app/fonts.ts` (`next/font/google`): Space Grotesk (títulos; 700 só no logo), IBM Plex Sans (corpo), IBM Plex Mono (rótulos). A imagem OG lê TTFs de `app/[lang]/_fonts/` |
 | Medição | Vercel Analytics; eventos em `components/site/track.ts` (só registram nos planos Pro/Enterprise) |
-| Segurança | Cabeçalhos em `next.config.mjs` (CSP só em produção, HSTS, nosniff, frame DENY, Referrer/Permissions-Policy, COOP); sem `X-Powered-By`. Formulário com limite por campo e campo-armadilha para robôs (`TRAP_FIELD` em `hooks.ts`). Ao usar um serviço externo novo, libere o domínio na CSP |
+| Segurança | Cabeçalhos em `next.config.mjs` (CSP só em produção, HSTS, nosniff, frame DENY, Referrer/Permissions-Policy, COOP); sem `X-Powered-By`. Formulário com limite por campo e campo-armadilha para robôs (`lib/contact.ts`), conferidos de novo no servidor (`app/api/contact`); a CSP só libera `connect-src 'self'`. Ao usar um serviço externo novo no navegador, libere o domínio na CSP |
 | Gerenciador | **pnpm** (o `node_modules` é do pnpm 11; lockfile formato 9.0). Na máquina do Willian o pnpm não está no PATH: `npm run dev/build/start/lint` e, para mexer em dependências, `npx pnpm@11 add/remove ...` (nunca `npm install`, que criaria um package-lock) |
 
 > Tema único claro com faixas grafite. **Não há toggle de tema.** Não reintroduzir `.dark` nem ThemeProvider.
@@ -57,6 +57,7 @@ app/
   [lang]/page.tsx         → <Site lang />
   [lang]/opengraph-image.tsx  imagem de compartilhamento no idioma (desenho em lib/og.tsx, fontes em [lang]/_fonts)
   [lang]/[section]/[slug]/    estudos de caso: /projetos/<slug> (PT) e /en/projects/<slug> (EN), com imagem própria
+  api/contact/route.ts    formulário de contato no servidor (Resend); regras em lib/contact.ts
   global-not-found.tsx    404 bilíngue na marca (experimental.globalNotFound)
   fonts.ts, globals.css, icon.svg, apple-icon.tsx, robots.ts, sitemap.ts, manifest.ts, llms.txt/route.ts
 components/site/
@@ -66,11 +67,12 @@ components/site/
   chapters.tsx       conector, 02 tabela presa (+ links para os casos) e a demonstração, 03 cartazes (2 casos + 3 projetos), 04 checagens, 05 painel + chamada, 06 Sobre, 07 contato
   case-view.tsx      página de um estudo de caso (abertura com números, diagrama e fatos, a história)
   flow-diagram.tsx   o fluxo de um caso como diagrama (no lugar de prints de cliente)
-  demo.tsx, mosaic.tsx, hooks.ts (formulário EmailJS), track.ts, site.module.css
+  demo.tsx, mosaic.tsx, hooks.ts (formulário → /api/contact), track.ts, site.module.css
 components/brand/logo.tsx   BrandSymbol + Logo (tone dark|light)
 lib/
   i18n.ts            TODO o texto visível, PT e EN (só dados)
   content.ts         links, ferramentas, projetos, retrato — sem texto visível
+  contact.ts         regras do formulário (tamanhos, e-mail, armadilha), iguais no cliente e no servidor
   seo.ts             SITE_URL, CONTENT_UPDATED, metadados e JSON-LD (inicial e casos)
   og.tsx             desenho da imagem de compartilhamento
 next.config.mjs      rewrites / → /pt e /projetos/* → /pt/projetos/*, redirects de volta, globalNotFound, cabeçalhos de segurança
@@ -120,15 +122,21 @@ next.config.mjs      rewrites / → /pt e /projetos/* → /pt/projetos/*, redire
 
 ---
 
-## Integração EmailJS (formulário de contato)
+## Formulário de contato (Resend, desde 28/11/2026; antes era EmailJS)
 
-`components/site/hooks.ts` (`useContactForm`) envia por `fetch` à API do EmailJS com as chaves de `.env.local`:
+- `components/site/hooks.ts` (`useContactForm`) faz um POST para `/api/contact` (`app/api/contact/route.ts`).
+- A rota confere tudo de novo: origem igual ao host, tamanho do corpo, campos, e-mail, armadilha. Tem um limite de 5 envios a cada 10 min por IP, aproximado (cada instância conta separado). Depois envia pela API REST do Resend com `fetch`, sem SDK.
+- As regras dos campos ficam em `lib/contact.ts` (`FIELD_MAX`, `EMAIL_RE`, `TRAP_FIELD`), compartilhadas pelo cliente e pelo servidor. Valores de um módulo `'use client'` não podem ser importados no servidor.
+- Variáveis, só no servidor (`.env.local` e Vercel → Production):
 ```
-NEXT_PUBLIC_EMAILJS_SERVICE_ID=
-NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=
-NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=
+RESEND_API_KEY=re_...
+# opcionais: RESEND_FROM (só com domínio verificado), CONTACT_TO_EMAIL
 ```
-Sem as chaves o formulário diz que está indisponível — **nunca simula sucesso**. O assunto (projeto ou vaga) vai no topo da mensagem.
+- Sem domínio próprio, o remetente é `onboarding@resend.dev`, e o Resend só entrega no e-mail da conta dele. Por isso a mensagem vai para `CONTACT.email`, com `reply_to` igual ao e-mail do visitante.
+- O assunto (projeto ou vaga) vai no título do e-mail.
+- Sem chave, a rota responde 503 e o formulário diz que está indisponível. **Nunca simula sucesso.**
+- Quando o Resend recusa, o motivo vai para o log do servidor (Vercel → Logs).
+- A armadilha tem um nome sem significado (`c_ref_x7`) e os marcadores de "ignorar" dos gerenciadores de senha. Com `website`, o autopreenchimento do navegador preenchia o campo, e uma pessoa era tratada como robô.
 
 ---
 
@@ -153,6 +161,6 @@ Se o build der `EPERM`/`EBUSY` em `.next`, é o OneDrive (ou um terminal aberto 
 
 1. Deploy (auditoria de 17/11 feita: ver `PREFERENCIAS.md`). Depois: Search Console + Bing com o endereço vercel.app (plano de SEO/GEO, fases 5 e 6).
 2. Página de CV em HTML (`/cv`, `/en/cv`). Os dois estudos de caso já estão no ar (18/11); novos casos entram em `cases.items` (i18n) + `CASES` (content.ts).
-3. No EmailJS: restringir as origens permitidas a williancosta.vercel.app (painel do EmailJS, segurança da conta).
+3. Apagar as três variáveis antigas `NEXT_PUBLIC_EMAILJS_*` da Vercel e do `.env.local` (não são mais usadas).
 4. Atualizar `PRODUCT.md` e `DESIGN.md` para o site final.
 5. Testes cross-browser reais (Safari e Firefox) do palco e dos cartazes.

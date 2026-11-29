@@ -8,7 +8,8 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { BrandSymbol } from '@/components/brand/logo'
 import { CASES, CONTACT, CONTACT_LINKS, LIVE_PROJECTS, PORTRAIT, SERVICE_TOOLS, TOOLS, casePath } from '@/lib/content'
-import { TRAP_FIELD, useContactForm, useIsoLayoutEffect } from './hooks'
+import { TRAP_FIELD } from '@/lib/contact'
+import { useContactForm, useIsoLayoutEffect } from './hooks'
 import { DocCard, stageLineX } from './stage'
 import { Demo } from './demo'
 import { Mosaic, type MosaicApi } from './mosaic'
@@ -782,7 +783,18 @@ export function Flow() {
                 </p>
                 {/* a field people never see or reach: only a bot fills it in, and then nothing is sent (hooks.ts) */}
                 <div className={s.trap} aria-hidden="true">
-                  <input type="text" name={TRAP_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />
+                  {/* autofill and password managers skip it: no meaningful name, autocomplete off, their ignore flags */}
+                  <input
+                    type="text"
+                    name={TRAP_FIELD}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    defaultValue=""
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
+                  />
                 </div>
                 <div className={s.field}>
                   <span id="c-topic-label" className={s.label}>

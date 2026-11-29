@@ -412,6 +412,16 @@
 }
 textarea.input { min-height: 112px; resize: vertical; }
 .input:focus-visible { outline: none; border-bottom-color: var(--teal-claro); box-shadow: 0 1px 0 0 var(--teal-claro); }
+/* autofill: the browser paints its own light ground with !important; an inset shadow covers it and the text
+   stays light, so a filled-in field still looks like the terminal (the long transition keeps the ground off) */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--g-tinta);
+  box-shadow: inset 0 0 0 1000px var(--grafite);
+  transition: background-color 600000s 0s, color 600000s 0s, border-color 150ms var(--ease-out);
+}
+.input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--grafite), 0 1px 0 0 var(--teal-claro); }
 .input[aria-invalid='true'] { border-bottom-color: #fda29b; }
 .error { grid-column: 2; margin: 0; font-size: 13px; color: #fda29b; }
 .topics { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }

@@ -178,11 +178,11 @@ Abrir [http://localhost:3000](http://localhost:3000).
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
-| `NEXT_PUBLIC_EMAILJS_SERVICE_ID` | Para contato | ID do serviço no EmailJS |
-| `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID` | Para contato | ID do template no EmailJS |
-| `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY` | Para contato | Chave pública do EmailJS |
+| `RESEND_API_KEY` | Para contato | Chave da API do Resend, usada só no servidor (`app/api/contact`) |
+| `RESEND_FROM` | Não | Remetente com domínio verificado no Resend (padrão: `onboarding@resend.dev`) |
+| `CONTACT_TO_EMAIL` | Não | Quem recebe as mensagens (padrão: o e-mail de contato do site) |
 
-> Sem essas variáveis o formulário de contato funciona em modo mockado (sem envio real).
+> Sem `RESEND_API_KEY` o formulário diz que está indisponível. Ele nunca simula um envio.
 
 ---
 

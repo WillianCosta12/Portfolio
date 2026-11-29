@@ -12,7 +12,7 @@ import { track } from './track'
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export type { Field }
-export type FormStatus = 'idle' | 'sending' | 'sent' | 'failed' | 'unavailable'
+export type FormStatus = 'idle' | 'sending' | 'sent' | 'failed' | 'unavailable' | 'busy'
 
 export function useContactForm() {
   const { t, i18n } = useTranslation()
@@ -55,6 +55,7 @@ export function useContactForm() {
     // a bot filled the field people never see: nothing is sent, and it is told so (never a fake success)
     const trap = (ev.currentTarget as HTMLFormElement).elements.namedItem(TRAP_FIELD) as HTMLInputElement | null
     if (trap?.value) {
+      console.warn('contato: o campo-armadilha veio preenchido (robô ou preenchimento automático); nada foi enviado')
       setStatus('failed')
       return
     }
@@ -81,9 +82,10 @@ export function useContactForm() {
         track('contact_sent', { topic: topic === null ? 'none' : topic === 0 ? 'project' : 'role' })
         setValues({ name: '', email: '', message: '' })
       } else {
-        // no mail service set up on this server: said plainly, never a fake success
-        setStatus(result.error === 'unavailable' ? 'unavailable' : 'failed') // everything typed stays in the fields
-        if (result.error !== 'unavailable') console.error('contato: envio falhou', res.status, result.error)
+        // no mail service set up on this server, or too many messages just now: each said plainly, never a fake
+        // success; everything typed stays in the fields
+        setStatus(result.error === 'unavailable' || result.error === 'busy' ? result.error : 'failed')
+        console.error('contato: envio falhou', res.status, result.error)
       }
     } catch (err) {
       console.error('contato: envio falhou', err)
@@ -96,7 +98,7 @@ export function useContactForm() {
 
   const onChange = (field: Field) => (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setValues((v) => ({ ...v, [field]: ev.target.value }))
-    if (status === 'sent' || status === 'failed' || status === 'unavailable') setStatus('idle')
+    if (status === 'sent' || status === 'failed' || status === 'unavailable' || status === 'busy') setStatus('idle')
   }
 
   const statusText =
@@ -112,7 +114,9 @@ export function useContactForm() {
             ? t('contact.failed')
             : status === 'unavailable'
               ? t('contact.unavailable')
-              : ''
+              : status === 'busy'
+                ? t('contact.busy')
+                : ''
 
   const fieldProps = (field: Field, prefix: string) => ({
     id: `${prefix}-${field}`,

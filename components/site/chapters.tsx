@@ -781,9 +781,11 @@ export function Flow() {
                 <p className={s.prompt} aria-hidden="true">
                   <span className={s.path}>~/wcosta</span> <span className={s.dollar}>$</span> ./{t('site.files.notify')}
                 </p>
-                {/* a field people never see or reach: only a bot fills it in, and then nothing is sent (hooks.ts) */}
-                <div className={s.trap} aria-hidden="true">
-                  {/* autofill and password managers skip it: no meaningful name, autocomplete off, their ignore flags */}
+                {/* a field people never see or reach: only a bot fills it in, and then nothing is sent (hooks.ts).
+                    `hidden` keeps it out of the rendering: browsers' autofill only fills fields that are rendered (an
+                    off-screen field still counts as rendered), while a bot reading the HTML still finds it */}
+                <div className={s.trap} aria-hidden="true" hidden>
+                  {/* password managers skip it too: no meaningful name, autocomplete off, their ignore flags */}
                   <input
                     type="text"
                     name={TRAP_FIELD}
@@ -844,7 +846,7 @@ export function Flow() {
                   <p className={s.status} role="status" aria-live="polite">
                     {form.statusText && (
                       <>
-                        <span aria-hidden="true">{form.status === 'sent' ? '✓ ' : form.status === 'failed' || form.status === 'unavailable' ? '✗ ' : '> '}</span>
+                        <span aria-hidden="true">{form.status === 'sent' ? '✓ ' : form.status === 'failed' || form.status === 'unavailable' || form.status === 'busy' ? '✗ ' : '> '}</span>
                         {form.statusText}
                       </>
                     )}

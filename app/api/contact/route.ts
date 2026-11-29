@@ -13,18 +13,16 @@ const FROM = process.env.RESEND_FROM || 'wcosta.dev <onboarding@resend.dev>'
 const TO = process.env.CONTACT_TO_EMAIL || CONTACT.email
 const BODY_MAX = 16_000
 
-// a few messages per visitor in a short time, then a pause: keeps a script from spending the daily quota
-// (best effort: each server instance keeps its own count)
+// a few messages per visitor in a short time, then a pause: keeps a script from spending the daily quota.
+// Only messages that went out count, and a refused try does not push the pause further (best effort: each
+// server instance keeps its own count)
 const WINDOW_MS = 10 * 60_000
 const PER_WINDOW = 5
-const recent = new Map<string, number[]>()
-function tooMany(ip: string) {
-  const now = Date.now()
-  const hits = (recent.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
-  hits.push(now)
-  recent.set(ip, hits)
-  if (recent.size > 5000) recent.clear()
-  return hits.length > PER_WINDOW
+const sent = new Map<string, number[]>()
+const recentSends = (ip: string) => (sent.get(ip) ?? []).filter((t) => Date.now() - t < WINDOW_MS)
+function recordSend(ip: string) {
+  if (sent.size > 5000) sent.clear()
+  sent.set(ip, [...recentSends(ip), Date.now()])
 }
 
 const reply = (result: ContactResult, status: number) => Response.json(result, { status })
@@ -72,7 +70,7 @@ export async function POST(req: Request) {
     return reply({ ok: false, error: 'invalid' }, 400)
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown'
-  if (tooMany(ip)) return reply({ ok: false, error: 'busy' }, 429)
+  if (recentSends(ip).length >= PER_WINDOW) return reply({ ok: false, error: 'busy' }, 429)
 
   const subject = oneLine(`Contato pelo portfólio${topic ? `: ${topic}` : ''} · ${name}`).slice(0, 180)
   const body = [
@@ -99,6 +97,7 @@ export async function POST(req: Request) {
       console.error('contato: o Resend recusou', res.status, (await res.text().catch(() => '')).slice(0, 300))
       return reply({ ok: false, error: 'failed' }, 502)
     }
+    recordSend(ip)
     return reply({ ok: true }, 200)
   } catch (err) {
     console.error('contato: envio falhou', err)

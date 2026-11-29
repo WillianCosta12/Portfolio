@@ -69,6 +69,7 @@ const pt = {
     sent: 'Mensagem enviada. Respondo em até 24 horas no e-mail informado.',
     failed: 'Não foi possível enviar agora. Tente de novo ou escreva direto para o e-mail ao lado.',
     unavailable: 'O formulário está fora do ar neste ambiente. Escreva direto para o e-mail ao lado.',
+    busy: 'Muitas mensagens em pouco tempo. Tente de novo em alguns minutos ou escreva direto para o e-mail ao lado.',
     errors_count_one: 'Falta corrigir 1 campo.',
     errors_count_other: 'Faltam corrigir {{count}} campos.',
     errors: {
@@ -400,6 +401,7 @@ const en: Copy = {
     sent: 'Message sent. I reply within 24 hours to the email you gave.',
     failed: 'The message could not be sent right now. Try again or write to the email beside the form.',
     unavailable: 'The form is not available here. Please write to the email beside the form.',
+    busy: 'Too many messages in a short time. Try again in a few minutes or write to the email beside the form.',
     errors_count_one: '1 field needs a fix.',
     errors_count_other: '{{count}} fields need a fix.',
     errors: {
